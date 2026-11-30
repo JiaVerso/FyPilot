@@ -11,6 +11,8 @@
 
 #include <rtthread.h>
 
+#define DEG_TO_RAD 0.017453292519943295f
+
 rt_err_t mp_attitude_start(void);
 
 #endif

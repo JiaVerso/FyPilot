@@ -48,10 +48,10 @@ typedef enum
 } pidMode_t;
 
 typedef struct {
-    float gyro_deg_s[3];        /* 获取到的角速度 */
-    float attitude_deg[3];
+    float gyro_deg_s[3];            /* 获取到的角速度 */
+    float attitude_deg[3];      
     float angle_trim_deg[2];
-    float rate_setpoint_deg_s[3];
+    float rate_setpoint_deg_s[3];   /* 目标角速度 */
     float max_rc_rate_deg_s[3]; /* 必须 > 0；ANGLE 目标=angle_limit*setpoint/max_rate */
     float rc_deflection[2];    /* [-1,1]，Horizon 混合权重使用 */
     float feedforward[3];      /* setpoint delta，非原始摇杆 */
