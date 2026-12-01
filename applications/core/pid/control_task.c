@@ -10,11 +10,14 @@
 #include "uMcn_topic.h"
 #include "SEGGER_RTT.h"
 #include "pid.h"
+#include "pid_init.h"
+#include "QuaternionEKF.h"
 #include "common/filter_math.h"
 
 static struct rt_thread control_thread;
 static uint8_t control_stack[CONTROL_THREAD_STACK_SIZE];
 static bool started;
+static rt_tick_t last_tick;
 
 extern mcn_sub_t control_rc_sub;
 extern mcn_sub_t control_attitude_sub;
@@ -23,7 +26,11 @@ extern mcn_sub_t control_attitude_sub;
 rc_channels_msg_t rc;
 attitude_msg_t attitude;
 
-rate_param_t rateConfig[XYZ_AXIS_COUNT];
+static rate_param_t rateConfig[XYZ_AXIS_COUNT] = {
+        [FD_ROLL] =  { .rcCommandf = 0.0f, .centerSensitivity = 250.0f, .maxRate = 800.0f},
+        [FD_PITCH] = { .rcCommandf = 0.0f, .centerSensitivity = 250.0f, .maxRate = 800.0f},
+        [FD_YAW] =   { .rcCommandf = 0.0f, .centerSensitivity = 150.0f, .maxRate = 500.0f},
+    };
 
 /* 读取最新遥控器、姿态和陀螺仪快照，不要求话题有更新。 */
 static bool control_read_input(void)
@@ -56,15 +63,11 @@ static bool control_read_input(void)
 /* 清零 PID 积分、微分历史和外环分频计数 */
 static void control_init(void)
 {
-    rateConfig[XYZ_AXIS_COUNT] = {
-        [FD_ROLL] = {},
-        [FD_ROLL] = {},
-        [FD_ROLL] = {}
-    };
+    pidResetState(); 
 }   
 
  /* 混控：throttle + 三轴控制量 -> motor[0..3] */
-static bool mixer_update(const control_input_t *input, float motor[4])
+static bool mixer_update(const pidInput_t *input, float motor[4])
 {
     (void)input;
     (void)motor;
@@ -72,40 +75,51 @@ static bool mixer_update(const control_input_t *input, float motor[4])
     return false;
 }
 
+static float channel_to_rate(float normal, float centerSensitivity, float maxrate)
+{
+    /*  */
+    float rcCommandf = normal;
+    rcCommandf = constrainf(rcCommandf, -1.0f, 1.0f);
+    float rcCommandfPow3 = rcCommandf * rcCommandf * rcCommandf;
+    float value = centerSensitivity * rcCommandf + (maxrate - centerSensitivity) * rcCommandfPow3;
+
+    return value;
+}
+
 /* 
  * input: 目标姿态与估计姿态 / (目标角速度与 gyro_rad_s -> 三轴控制量)
  * motor[]: 角度微调值，单位为 deg
  */
-static bool control_update(pidInput_t *input, const rate_param_t *rates, float motor[4])
+static bool control_update(pidInput_t *input, rate_param_t *rates, float motor[4])
 {
-    pidProfile_t *profile = pidProfilesMutable(0);
+    rates[FD_ROLL].rcCommandf  = crsf_to_normal(rc.raw[0]);
+    rates[FD_PITCH].rcCommandf = crsf_to_normal(rc.raw[1]);
+    rates[FD_YAW].rcCommandf   = crsf_to_normal(rc.raw[3]);
+
+    float throttle = ((float)rc.raw[2] - (float)CRSF_RC_MIN_VALUE) / (float)(CRSF_RC_MAX_VALUE - CRSF_RC_MIN_VALUE);
+    throttle = constrainf(throttle, 0.0f, 1.0f);
+
     switch (input->mode)
     {
     case PID_MODE_RATE:
-        /* code */
+        /* code */     
 
-        float rcCommandf = constrainf(rates->rcCommandf, -1.0f, 1.0f);
-        float rcCommandfPow3 = rcCommandf * rcCommandf * rcCommandf;
-        float value = rates->centerSensitivity * rcCommandf + (rates->maxRate - rates->centerSensitivity) * rcCommandfPow3;
-        
-        for (int axis = 0; axis < XYZ_AXIS_COUNT; axis++) 
+        for (uint8_t axis = 0; axis < XYZ_AXIS_COUNT; axis++) 
         {
             input->gyro_deg_s[axis]   = attitude.gyro_rad_s[axis] * RAD_TO_DEG;
             input->attitude_deg[axis] = attitude.angle_rad[axis] * RAD_TO_DEG;
 
-            input->rate_setpoint_deg_s[axis] =stick_to_rate_deg_s(stick,
-                                    rates[axis].centerSensitivity,
-                                    rates[axis].maxRate);
-
+            input->rate_setpoint_deg_s[axis] = channel_to_rate(rates[axis].rcCommandf, rates[axis].centerSensitivity, rates[axis].maxRate);
+                                    
             input->max_rc_rate_deg_s[axis] = rates[axis].maxRate;
         }
 
-        input->throttle = input->throttle;
-        input->mode     = input->mode;
+        input->throttle = throttle;
+        input->mode = PID_MODE_RATE;
 
-        pidController(pidProfiles(0), &input);
+        pidController(pidProfiles(0), input);
         
-        break;
+        return true;
 
     case PID_MODE_ANGLE:
         /* code */
@@ -134,19 +148,17 @@ static void control_thread_entry(void *parameter)
 
     while (1)
     {
-        control_input_t input = {0};
-        rate_param_t rates = {0};
+        pidInput_t input = {0};
         float motor[4] = {0};
 
-        if (!control_read_input() || !input.armed ||
-            !control_update(&input, &rates, motor))
+        if (!control_read_input() || !control_update(&input, rateConfig, motor))
         {
-            control_reset();
+            control_init();
             rt_memset(motor, 0, sizeof(motor));
         }
 
         control_write_motor(motor);
-        rt_thread_delay(3);
+        rt_thread_delay_until(&last_tick, 4);
     }
     
 }
@@ -156,12 +168,13 @@ rt_err_t mp_control_start(void)
     if (started)
         return -RT_EBUSY;
 
-    control_reset();
+    control_init();
 
     pidResetProfiles();
     pidProfile_t *profile = pidProfilesMutable(0);
     if (!pidInit(profile, 4000)) {
-        SEGGER_RTT_printf(0, "pidInit run failed...");
+        SEGGER_RTT_printf(0, "pidInit run failed...\n");
+        return -RT_ERROR;
     }
 
     rt_err_t err = rt_thread_init(&control_thread, "mp_control",
