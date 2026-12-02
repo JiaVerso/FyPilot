@@ -23,6 +23,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "common/filter.h"
+#include "common/compiler.h"
 
 
 #ifdef __cplusplus

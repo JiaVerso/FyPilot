@@ -95,6 +95,20 @@ LoopFillZerobss:
   cmp r2, r4
   bcc FillZerobss
 
+/* Zero fill the fastram_bss segment (DTCM). */
+  ldr r2, =__fastram_bss_start__
+  ldr r4, =__fastram_bss_end__
+  movs r3, #0
+  b LoopFillZerofastram_bss
+
+FillZerofastram_bss:
+  str  r3, [r2]
+  adds r2, r2, #4
+
+LoopFillZerofastram_bss:
+  cmp r2, r4
+  bcc FillZerofastram_bss
+
 /* Call static constructors */
     bl __libc_init_array
 /* Call the application's entry point.*/

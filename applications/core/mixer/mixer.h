@@ -23,9 +23,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+ /* 段属性宏 */
+#ifndef FAST_DATA_ZERO_INIT
 #define FAST_DATA_ZERO_INIT  __attribute__((section(".fastram_bss"), aligned(4)))
+#endif
+#ifndef FAST_DATA
 #define FAST_DATA            __attribute__((section(".fastram_data"), aligned(4)))
+#endif
+#ifndef FAST_CODE
 #define FAST_CODE            __attribute__((section(".tcm_code")))
+#endif
 
 #define QUAD_MOTOR_COUNT 4
 
