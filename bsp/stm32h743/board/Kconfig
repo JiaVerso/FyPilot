@@ -22,6 +22,7 @@ config BSP_USING_UART2
 config BSP_USING_UART6
     bool "Register USART6 PC6/PC7 for receiver"
     default y if !BSP_USING_HELLO_WORLD
+
 config BSP_UART6_RX_USING_DMA
     bool "Enable USART6 RX DMA (DMA1 Stream6)"
     depends on BSP_USING_UART6 && RT_USING_SERIAL_V1
@@ -31,6 +32,7 @@ config BSP_UART6_RX_USING_DMA
     help
         Use circular DMA reception with the RT-Thread serial RX buffer.
         This driver currently requires D-Cache to remain disabled.
+        
 config BSP_USING_CRSF
     bool "CRSF receiver on USART6 PC7, 420000 baud"
     default y
