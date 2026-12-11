@@ -2,3 +2,6 @@
 	path = tools/SEGGER_RTT
 	url = https://github.com/SEGGERMicro/RTT.git
 	branch = main
+[submodule "applications/middleware/mavlink/c_library_v2"]
+	path = applications/middleware/mavlink/c_library_v2
+	url = https://github.com/mavlink/c_library_v2.git
