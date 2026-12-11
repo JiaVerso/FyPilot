@@ -1,4 +1,12 @@
 /*
+ * @Author: Jack Shaw 2870998241@qq.com
+ * @Date: 2026-11-05 20:45:56
+ * @LastEditors: Jack Shaw 2870998241@qq.com
+ * @LastEditTime: 2026-12-10 14:28:26
+ * @FilePath: /FyPilot/bsp/stm32h743/board/board.c
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ */
+/*
  * Copyright (c) 2006-2021, RT-Thread Development Team
  *
  * SPDX-License-Identifier: Apache-2.0
@@ -63,10 +71,26 @@ void SystemClock_Config(void)
     {
         Error_Handler();
     }
-    PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_USART3 | RCC_PERIPHCLK_USART6 | RCC_PERIPHCLK_SPI45;
+    PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_USART3 | RCC_PERIPHCLK_USART6 | RCC_PERIPHCLK_SPI45
+     | RCC_PERIPHCLK_FDCAN;
     PeriphClkInitStruct.Usart234578ClockSelection = RCC_USART234578CLKSOURCE_D2PCLK1;
     PeriphClkInitStruct.Usart16ClockSelection = RCC_USART16CLKSOURCE_D2PCLK2;
     PeriphClkInitStruct.Spi45ClockSelection = RCC_SPI45CLKSOURCE_D2PCLK1;
+
+    /* ---------------- FDCAN: PLL2Q = 40MHz ---------------- */
+    PeriphClkInitStruct.FdcanClockSelection = RCC_FDCANCLKSOURCE_PLL2;
+
+    PeriphClkInitStruct.PLL2.PLL2M       = 2;                    /* 8MHz / 2 = 4MHz  */
+    PeriphClkInitStruct.PLL2.PLL2N       = 80;                   /* 4MHz × 80 = 320MHz VCO */
+    PeriphClkInitStruct.PLL2.PLL2P       = 2;                    /* 不用，填合法值 */
+    PeriphClkInitStruct.PLL2.PLL2Q       = 8;                    /* 320MHz / 8 = 40MHz */
+    PeriphClkInitStruct.PLL2.PLL2R       = 2;                    /* 不用，填合法值 */
+    PeriphClkInitStruct.PLL2.PLL2RGE     = RCC_PLL2VCIRANGE_2;   /* 4–8MHz 输入 */
+    PeriphClkInitStruct.PLL2.PLL2VCOSEL  = RCC_PLL2VCOWIDE;      /* 192–836MHz */
+    PeriphClkInitStruct.PLL2.PLL2FRACN   = 0;
+
+    /* ------------------------------------------------------- */
+
     if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK)
     {
         Error_Handler();

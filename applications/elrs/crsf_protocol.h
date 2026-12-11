@@ -1,4 +1,12 @@
 /*
+ * @Author: Jack Shaw 2870998241@qq.com
+ * @Date: 2026-11-05 23:31:08
+ * @LastEditors: Jack Shaw 2870998241@qq.com
+ * @LastEditTime: 2026-12-01 11:31:30
+ * @FilePath: /FyPilot/applications/elrs/crsf_protocol.h
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ */
+/*
  * This file is part of Cleanflight and Betaflight.
  *
  * Cleanflight and Betaflight are free software. You can redistribute
@@ -37,8 +45,8 @@
 #define CRSF_FRAME_LENGTH_NON_PAYLOAD               4u
 #define CRSF_DRAIN_MAX  (BSP_CRSF_RX_BUFFER_SIZE / sizeof(bytes) + 1)
 
-#define CRSF_RC_MAX_VALUE 1800u
-#define CRSF_RC_MIDD_VALUE 1000u
-#define CRSF_RC_MIN_VALUE 200u
+#define CRSF_RC_MIN_VALUE  172u
+#define CRSF_RC_MIDD_VALUE 992u
+#define CRSF_RC_MAX_VALUE  1811u
 
 #endif

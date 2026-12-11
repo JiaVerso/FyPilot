@@ -25,6 +25,7 @@
 
 #include "common/maths.h"
 #include "common/sdft.h"
+#include "common/compiler.h"
 
 #define SDFT_R 0.9999f  // damping factor for guaranteed SDFT stability (r < 1.0f) 
 

@@ -22,6 +22,7 @@ config BSP_USING_UART2
 config BSP_USING_UART6
     bool "Register USART6 PC6/PC7 for receiver"
     default y if !BSP_USING_HELLO_WORLD
+
 config BSP_UART6_RX_USING_DMA
     bool "Enable USART6 RX DMA (DMA1 Stream6)"
     depends on BSP_USING_UART6 && RT_USING_SERIAL_V1
@@ -31,6 +32,7 @@ config BSP_UART6_RX_USING_DMA
     help
         Use circular DMA reception with the RT-Thread serial RX buffer.
         This driver currently requires D-Cache to remain disabled.
+
 config BSP_USING_CRSF
     bool "CRSF receiver on USART6 PC7, 420000 baud"
     default y
@@ -76,4 +78,57 @@ config BSP_USING_BMI270
     bool "BMI270 on SPI4, CS PE11, INT1 PE15"
     depends on BSP_USING_SPI4
     default y
+
+
+# ---------------- CAN ----------------
+config BSP_USING_FDCAN
+    bool "Enable FDCAN (CAN1 PB8/PB9)"
+    select RT_USING_FDCAN
+    default y
+
+config BSP_USING_CAN
+    bool "Enable CAN (CAN1 PB8/PB9)"
+    select RT_USING_CAN
+    default y
+
+
+# ---------------- ADC ----------------
+config BSP_USING_ADC
+    bool "Enable ADC"
+    select RT_USING_ADC
+    default y
+
+config BSP_USING_ADC1
+    bool "  ADC1 (PA0-PA7 / PB0-PB1 / PC0-PC5)"
+    depends on BSP_USING_ADC
+    default y
+
+config BSP_USING_ADC2
+    bool "Enable ADC2"
+    select RT_USING_ADC
+    default y
+
+config BSP_USING_ADC3
+    bool "Enable ADC3"
+    select RT_USING_ADC
+    default y
+
+
+# ---------------- Watchdog ----------------
+config BSP_USING_WDT
+    bool "Enable IWDG watchdog"
+    select RT_USING_WDT
+    default y
+
+# ---------------- SD/MMC ----------------
+config BSP_USING_SDIO
+    bool "Enable SDMMC1 (SD card)"
+    select RT_USING_SDIO
+    default y
+
+config BSP_USING_SDIO1
+    bool
+    depends on BSP_USING_SDIO
+    default y
+
 endmenu

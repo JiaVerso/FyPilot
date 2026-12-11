@@ -8,6 +8,7 @@ MEMORY
 {
     ROM (rx) : ORIGIN = 0x08000000, LENGTH = 2048k /* 2048KB flash */
     RAM (rw) : ORIGIN = 0x24000000, LENGTH =  512k /* 512K sram */
+    DTCM (rw) : ORIGIN = 0x20000000, LENGTH = 128k /* 128k DTCM */
 }
 ENTRY(Reset_Handler)
 _system_stack_size = 0x1000;
@@ -99,6 +100,16 @@ SECTIONS
         . = ALIGN(8);
         _estack = .;
     } >RAM
+
+    .fastram_bss (NOLOAD) :
+    {
+        . = ALIGN(4);
+        __fastram_bss_start__ = .;
+        *(.fastram_bss)
+        *(.fastram_bss*)
+        . = ALIGN(4);
+        __fastram_bss_end__ = .;
+    } > DTCM
 
     __bss_start = .;
     .bss :

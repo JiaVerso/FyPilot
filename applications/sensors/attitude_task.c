@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-11-16 15:23:48
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-11-24 17:41:12
+ * @LastEditTime: 2026-11-30 09:31:36
  * @FilePath: /FyPilot/applications/sensors/ekf_task.c
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -80,14 +80,15 @@ static void mp_attitude_entry(void *parameter)
         {
             attitude_msg_t msg = {0};
             msg.timestamp_us = sample.timestamp_us;
-            msg.angle_rad[0] = qe->Roll;
-            msg.angle_rad[1] = qe->Pitch;
-            msg.angle_rad[2] = qe->Yaw;
+            msg.angle_rad[0] = qe->Roll * DEG_TO_RAD;
+            msg.angle_rad[1] = qe->Pitch * DEG_TO_RAD;
+            msg.angle_rad[2] = qe->Yaw * DEG_TO_RAD;
+            msg.valid = true;
 
             int result = mcn_publish(attitude_topic, &msg);
             /* 输出姿态角 */
-            static uint32_t last_log_ms;
-            uint32_t now_ms = mp_time_now_ms();
+            // static uint32_t last_log_ms;
+            // uint32_t now_ms = mp_time_now_ms();
         }
     }
 }
