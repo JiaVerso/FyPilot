@@ -19,6 +19,17 @@ config BSP_USING_UART2
     bool "Register USART2 PD5/PD6 as uart2"
     depends on BSP_USING_UART
     default y
+
+config BSP_UART2_RX_USING_DMA
+    bool "Enable USART2 RX DMA (DMA1 Stream0)"
+    select RT_SERIAL_USING_DMA
+    default y
+
+config BSP_UART2_TX_USING_DMA
+    bool "Enable USART2 TX DMA (DMA1 Stream1)"
+    select RT_SERIAL_USING_DMA
+    default y
+
 config BSP_USING_UART6
     bool "Register USART6 PC6/PC7 for receiver"
     default y if !BSP_USING_HELLO_WORLD

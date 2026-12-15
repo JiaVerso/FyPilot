@@ -20,7 +20,6 @@
 static rt_err_t mavlink_uart_rx_ind(rt_device_t dev, rt_size_t size)
 {
     mavlink_uart_t *port = (mavlink_uart_t *)dev->user_data;
-
     (void)size;
 
     if (port != RT_NULL)
@@ -31,8 +30,7 @@ static rt_err_t mavlink_uart_rx_ind(rt_device_t dev, rt_size_t size)
     return RT_EOK;
 }
 
-
- /* Uart Init  */
+ /* Uart Init */
 int mavlink_uart_init(mavlink_uart_t *port, const char *uart_name, uint32_t baudrate)
 {
     if (port == RT_NULL || uart_name == RT_NULL)
@@ -40,21 +38,19 @@ int mavlink_uart_init(mavlink_uart_t *port, const char *uart_name, uint32_t baud
         return -1;
     }
 
-    rt_memset(port, 0, sizeof(*port));
+    rt_strncpy(port->name, uart_name, sizeof(port->name));
 
-    rt_strncpy(port->name, uart_name, sizeof(port->name) - 1u);
-    port->name[sizeof(port->name) - 1u] = '\0';
     port->baudrate = baudrate;
     port->chan = MAVLINK_COMM_1;
     port->is_open = false;
     port->debug = false;
 
-    if (rt_sem_init(&port->rx_sem, "mavrx", 0, RT_IPC_FLAG_FIFO) != RT_EOK)
+    if (rt_sem_init(&port->rx_sem, "mav_rx", 0, RT_IPC_FLAG_FIFO) != RT_EOK)
     {
         return -1;
     }
 
-    if (rt_mutex_init(&port->tx_lock, "mavtx", RT_IPC_FLAG_PRIO) != RT_EOK)
+    if (rt_mutex_init(&port->tx_lock, "mav_tx", RT_IPC_FLAG_PRIO) != RT_EOK)
     {
         rt_sem_detach(&port->rx_sem);
         return -1;
@@ -81,27 +77,12 @@ int mavlink_uart_start(mavlink_uart_t *port)
 {
     struct serial_configure config = RT_SERIAL_CONFIG_DEFAULT;
 
-    if (port == RT_NULL)
-    {
-        return -1;
-    }
-
-    if (port->is_open)
-    {
-        return 0;
-    }
-
     port->dev = rt_device_find(port->name);
-    if (port->dev == RT_NULL)
-    {
-        return -1;
-    }
 
     config.baud_rate = port->baudrate;
-    config.data_bits = DATA_BITS_8;
-    config.stop_bits = STOP_BITS_1;
-    config.parity = PARITY_NONE;
-    config.bufsz = MAVLINK_UART_RX_BUFSZ;
+    config.bufsz     = 1024;
+
+    port->dev->user_data = port;
 
     if (rt_device_control(port->dev, RT_DEVICE_CTRL_CONFIG, &config) != RT_EOK)
     {
@@ -109,19 +90,17 @@ int mavlink_uart_start(mavlink_uart_t *port)
         return -1;
     }
 
-    port->dev->user_data = port;
-
-    if (rt_device_open(port->dev, RT_DEVICE_OFLAG_RDWR | RT_DEVICE_FLAG_INT_RX) != RT_EOK)
+    /* DMA 接收 */
+    if (rt_device_open(port->dev, RT_DEVICE_OFLAG_RDWR | RT_DEVICE_FLAG_DMA_RX | RT_DEVICE_FLAG_DMA_TX) != RT_EOK)
     {
-        port->dev->user_data = RT_NULL;
         port->dev = RT_NULL;
         return -1;
     }
 
+    /* 设置接收回调函数 */
     if (rt_device_set_rx_indicate(port->dev, mavlink_uart_rx_ind) != RT_EOK)
     {
         rt_device_close(port->dev);
-        port->dev->user_data = RT_NULL;
         port->dev = RT_NULL;
         return -1;
     }
@@ -151,55 +130,61 @@ bool mavlink_uart_is_open(const mavlink_uart_t *port)
     return (port != RT_NULL) && port->is_open;
 }
 
- /* Uart Read Message */
+ /**
+ * @brief This function will read message from mavlink uart.
+ *
+ * @param port is the pointer of device driver structure.
+ *
+ * @param message is the position when reading.
+ *
+ * @param timeout is the timeout for reading.
+ *
+ * @return the actually read size on successful, otherwise 0 will be returned.
+ *
+ * @note the unit of size/pos is a block for block device.
+ */
 int mavlink_uart_read_message(mavlink_uart_t *port,
                               mavlink_message_t *message,
                               rt_int32_t timeout)
 {
-    uint8_t byte;
-    rt_int32_t wait = timeout;
+    static uint8_t rx_buffer[MAVLINK_UART_RX_BUFSZ];
+    uint32_t wait = timeout;
 
-    if (port == RT_NULL || message == RT_NULL || !port->is_open || port->dev == RT_NULL)
+    if (!port->is_open || message == RT_NULL)
     {
         return -1;
     }
 
+    rt_tick_t start = rt_tick_get();
+    rt_tick_t total = (timeout < 0) ? RT_WAITING_FOREVER
+                          : rt_tick_from_millisecond((rt_uint32_t)timeout);
+
     for (;;)
     {
-        rt_ssize_t received = rt_device_read(port->dev, 0, &byte, 1);
-
-        if (received == 1)
+        rt_ssize_t bytes_read = rt_device_read(port->dev, 0, &rx_buffer, 1);
+        if (bytes_read > 0)
         {
-            if (mavlink_parse_char(port->chan, byte, message, &port->status) == 1)
+            /* 收到一条完整 MAVLink 消息 */
+            for (rt_ssize_t i = 0; i < bytes_read; i++)
             {
-                if (port->debug)
+                if (mavlink_parse_char(port->chan, rx_buffer[i],
+                                       message, &port->status) == 1)
                 {
-                    rt_kprintf("MAVLink RX id=%u sys=%u comp=%u\n",
-                               message->msgid, message->sysid, message->compid);
+                    return 1;          
                 }
-                return 1;
             }
             continue;
-        }
+        } 
 
-        if (received < 0)
-        {
-            return -1;
-        }
-
-        if (wait == 0)
-        {
+        /* 超时处理 */
+        rt_tick_t elapsed = rt_tick_get() - start;
+        if (elapsed >= total)
             return 0;
-        }
 
-        if (rt_sem_take(&port->rx_sem, wait) != RT_EOK)
-        {
+        if (rt_sem_take(&port->rx_sem, total - elapsed) != RT_EOK)
             return 0;
-        }
-
-        /* Drain everything currently available before blocking again. */
-        wait = 0;
     }
+
 }
 
  /* Uart write Message */
@@ -214,46 +199,11 @@ int mavlink_uart_write_bytes(mavlink_uart_t *port,
         return -1;
     }
 
-    if (data == RT_NULL && len != 0u)
-    {
-        return -1;
-    }
+    rt_mutex_take(&port->tx_lock, RT_WAITING_FOREVER);
 
-    if (rt_mutex_take(&port->tx_lock, RT_WAITING_FOREVER) != RT_EOK)
-    {
-        return -1;
-    }
-
-    while (sent < len)
-    {
-        rt_ssize_t written = rt_device_write(port->dev, 0, data + sent, len - sent);
-
-        if (written <= 0)
-        {
-            break;
-        }
-
-        sent += (rt_size_t)written;
-    }
+    rt_device_write(port->dev, 0, data, len);
 
     rt_mutex_release(&port->tx_lock);
 
     return (int)sent;
-}
-
- /*  */
-int mavlink_uart_write_message(mavlink_uart_t *port,
-                               const mavlink_message_t *message)
-{
-    uint8_t buffer[MAVLINK_MAX_PACKET_LEN];
-    uint16_t length;
-
-    if (port == RT_NULL || message == RT_NULL || !port->is_open)
-    {
-        return -1;
-    }
-
-    length = mavlink_msg_to_send_buffer(buffer, message);
-
-    return mavlink_uart_write_bytes(port, buffer, length);
 }
