@@ -30,7 +30,18 @@ static rt_err_t mavlink_uart_rx_ind(rt_device_t dev, rt_size_t size)
     return RT_EOK;
 }
 
- /* Uart Init */
+/**
+ * @brief Initialize a MAVLink UART transport instance.
+ *
+ * @param port is the pointer to the MAVLink UART instance.
+ * @param uart_name is the RT-Thread UART device name, such as "uart2".
+ * @param baudrate is the UART baud rate.
+ *
+ * @return 0 on success, otherwise -1 will be returned.
+ *
+ * @note This function only initializes semaphores and mutex; call
+ *       mavlink_uart_start() to open the UART.
+ */
 int mavlink_uart_init(mavlink_uart_t *port, const char *uart_name, uint32_t baudrate)
 {
     if (port == RT_NULL || uart_name == RT_NULL)
@@ -72,7 +83,15 @@ void mavlink_uart_deinit(mavlink_uart_t *port)
     rt_mutex_detach(&port->tx_lock);
 }
 
- /* Uart Open  */
+/**
+ * @brief Open and configure the MAVLink UART with DMA RX and DMA TX.
+ *
+ * @param port is the pointer to the MAVLink UART instance.
+ *
+ * @return 0 on success, otherwise -1 will be returned.
+ *
+ * @note The UART device must be enabled in the BSP with DMA RX/TX support.
+ */
 int mavlink_uart_start(mavlink_uart_t *port)
 {
     struct serial_configure config = RT_SERIAL_CONFIG_DEFAULT;
@@ -109,7 +128,15 @@ int mavlink_uart_start(mavlink_uart_t *port)
     return 0;
 }
 
- /* Uart Close */
+/**
+ * @brief Close the MAVLink UART and release the RX callback.
+ *
+ * @param port is the pointer to the MAVLink UART instance.
+ *
+ * @return none.
+ *
+ * @note It is safe to call this function when the UART is not open.
+ */
 void mavlink_uart_stop(mavlink_uart_t *port)
 {
     if (port == RT_NULL || !port->is_open || port->dev == RT_NULL)
@@ -130,18 +157,16 @@ bool mavlink_uart_is_open(const mavlink_uart_t *port)
     return (port != RT_NULL) && port->is_open;
 }
 
- /**
- * @brief This function will read message from mavlink uart.
+/**
+ * @brief Read and parse one MAVLink message from the UART.
  *
- * @param port is the pointer of device driver structure.
+ * @param port is the pointer to the MAVLink UART instance.
+ * @param message is the output buffer for the decoded MAVLink message.
+ * @param timeout is the timeout in milliseconds; a negative value waits forever.
  *
- * @param message is the position when reading.
+ * @return 1 if a complete message was parsed, 0 on timeout, otherwise -1.
  *
- * @param timeout is the timeout for reading.
- *
- * @return the actually read size on successful, otherwise 0 will be returned.
- *
- * @note the unit of size/pos is a block for block device.
+ * @note This function blocks the calling thread while waiting for data.
  */
 int mavlink_uart_read_message(mavlink_uart_t *port,
                               mavlink_message_t *message,
@@ -187,7 +212,17 @@ int mavlink_uart_read_message(mavlink_uart_t *port,
 
 }
 
- /* Uart write Message */
+/**
+ * @brief Write raw bytes to the MAVLink UART.
+ *
+ * @param port is the pointer to the MAVLink UART instance.
+ * @param data is the buffer to send.
+ * @param len is the number of bytes to send.
+ *
+ * @return the number of bytes written on success, otherwise -1.
+ *
+ * @note This function is protected by the TX mutex.
+ */
 int mavlink_uart_write_bytes(mavlink_uart_t *port,
                              const uint8_t *data,
                              uint16_t len)
