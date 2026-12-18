@@ -1,3 +1,11 @@
+/*
+ * @Author: Jack Shaw 2870998241@qq.com
+ * @Date: 2026-11-06 16:23:02
+ * @LastEditors: Jack Shaw 2870998241@qq.com
+ * @LastEditTime: 2026-12-18 11:15:31
+ * @FilePath: /FyPilot/applications/platform/mp_time.c
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ */
 /* H743 SysTick timestamp: RT tick plus the current sub-tick fraction. */
 #include "mp_time.h"
 #include <board.h>
@@ -25,6 +33,7 @@ uint64_t mp_time_now_us(void)
     rt_hw_interrupt_enable(level);
     return time_us;
 }
+
 uint32_t mp_time_now_ms(void) { return (uint32_t)(mp_time_now_us() / 1000U); }
 void mp_sleep_ms(uint32_t ms) { rt_thread_mdelay(ms); }
 void mp_sleep_ticks(uint32_t ticks) { rt_thread_delay(ticks); }

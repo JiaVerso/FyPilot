@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-12-11 14:09:10
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-16 13:48:06
+ * @LastEditTime: 2026-12-18 15:07:01
  * @FilePath: /FyPilot/applications/common/mavlink_telemetry.c
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -12,9 +12,17 @@
 #include "mavlink_uart_interface.h"
 #include "../platform/mp_time.h"
 
-/* -------------------------------------------------------------------------- */
-/* Message handlers                                                           */
-/* -------------------------------------------------------------------------- */
+static bool started;
+static mavlink_uart_t mav_port;
+static struct rt_thread mavlink_thread;
+static uint8_t mavlink_stack[4096];
+
+static uint32_t last_heartbeat;                 /* HEARTBEAT       -- (1HZ) */ 
+static uint32_t last_attitude;                  /* ATTITUDE        -- (20HZ) */
+static uint32_t last_rc;                        /* RC CHANNELS     -- (10HZ) */
+static uint32_t last_sys_status;                /* SYS STATUS      -- (1HZ) */
+static uint32_t last_battery_status;            /* BATTERY STATUS  -- (1HZ) */
+static uint32_t last_global_pos;                /* GLOBAL POSITION -- (5HZ) */
 
 /* Heartbeat */
 static void mavlink_handle_heartbeat(const mavlink_message_t *msg)
@@ -148,10 +156,6 @@ static void mavlink_handle_command_long(const mavlink_message_t *msg)
     mcn_publish(mav_command_topic, &packet);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Dispatcher                                                                 */
-/* -------------------------------------------------------------------------- */
-
 /**
  * @brief Dispatch a decoded MAVLink message to its handler.
  *
@@ -218,59 +222,117 @@ static void mavlink_dispatch(const mavlink_message_t *msg)
     }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Public API                                                                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * @brief Process one decoded MAVLink message from any transport.
- *
- * @param msg is the pointer to the decoded MAVLink message.
- *
- * @return none.
- *
- * @note The message is only dispatched; the transport is not touched.
- */
-void mavlink_telemetry_process_message(const mavlink_message_t *msg)
+static void send_heartbeat(mavlink_uart_t *port)
 {
-    if (msg == RT_NULL)
-    {
-        return;
-    }
+    mavlink_message_t msg;
+    uint8_t buf[MAVLINK_MAX_PACKET_LEN];
+    uint16_t len;
 
-    mavlink_dispatch(msg);
+    mavlink_msg_heartbeat_pack(1, 1, &msg, MAV_TYPE_QUADROTOR, MAV_AUTOPILOT_GENERIC, 0, 0, 0);
+
+    /* 序列化字节流 */
+    len = mavlink_msg_to_send_buffer(buf, &msg);
+
+    rt_mutex_take(&port->tx_lock, RT_WAITING_FOREVER);
+    rt_device_write(port->dev, 0, buf, len);
+    rt_mutex_release(&port->tx_lock);
 }
 
-/**
- * @brief Telemetry thread entry: read MAVLink frames and dispatch them.
- *
- * @param parameter is the pointer to a mavlink_uart_t instance.
- *
- * @return none.
- *
- * @note This function blocks forever and should be used as an RT-Thread entry.
- */
-void mavlink_telemetry_task(void *parameter)
+static void send_attitude(mavlink_uart_t *port)
 {
-    mavlink_uart_t *port = (mavlink_uart_t *)parameter;
-    mavlink_message_t msg;
+    (void)port;
+}
 
-    if (port == RT_NULL)
+static void send_rc(mavlink_uart_t *port)
+{
+    (void)port;
+}
+
+static void send_sys_status(mavlink_uart_t *port)
+{
+    (void)port;
+}
+
+static void send_battery_status(mavlink_uart_t *port)
+{
+    (void)port;
+}
+
+static void send_global_pos(mavlink_uart_t *port)
+{
+    (void)port;
+}
+
+static void mavlink_thread_entry(void *paragram)
+{
+    (void)paragram;
+
+    while (1)
     {
-        return;
+        rt_tick_t now = rt_tick_get();
+        
+        if ((now - last_heartbeat) >= 100)                   /* 1HZ */
+        {
+            send_heartbeat(&mav_port);
+            last_heartbeat = now;
+        }
+
+        if ((now - last_attitude) >= 5)                     /* 20HZ */
+        {
+            send_attitude(&mav_port);
+            last_attitude = now;
+        }
+
+        if ((now - last_rc) >= 10)                           /* 10HZ */
+        {
+            send_rc(&mav_port);
+            last_rc = now;
+        }
+
+        if ((now - last_sys_status) >= 100)                   /* 1HZ */
+        {
+            send_sys_status(&mav_port);
+            last_sys_status = now;
+        }
+
+        if ((now - last_battery_status) >= 100)              /* 1HZ */
+        {
+            send_battery_status(&mav_port);
+            last_battery_status = now;
+        }
+
+        if ((now - last_global_pos) >= 20)                   /* 5HZ */
+        {
+            send_global_pos(&mav_port);
+            last_global_pos = now;
+        }
+
+        rt_thread_mdelay(10);
+    }
+}
+
+rt_err_t mp_telemetry_start(void)
+{
+    if (started)
+        return -RT_EBUSY;
+
+    rt_err_t err = rt_thread_init(&mavlink_thread, "mavlink",
+                       mavlink_thread_entry, RT_NULL,
+                       mavlink_stack, sizeof(mavlink_stack),
+                       12, 10);
+
+    if (err != RT_EOK)
+    {
+        return err;
     }
 
-    for (;;)
+    err = rt_thread_startup(&mavlink_thread);
+    if (err != RT_EOK)
     {
-        int result = mavlink_uart_read_message(port, &msg, RT_WAITING_FOREVER);
-
-        if (result == 1)
-        {
-            mavlink_dispatch(&msg);
-        }
-        else if (result < 0)
-        {
-            rt_thread_mdelay(10);
-        }
+        rt_thread_detach(&mavlink_thread);
+        return err;
     }
+
+    started = true;
+    return RT_EOK;
 }

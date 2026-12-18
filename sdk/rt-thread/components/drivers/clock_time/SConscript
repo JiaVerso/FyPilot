@@ -33,7 +33,7 @@ if os.path.isdir(arch_dir):
 CPPPATH = [cwd, os.path.join(cwd, '..', 'include')]
 LOCAL_CCFLAGS = ''
 if rtconfig.PLATFORM in ['gcc', 'armclang']:
-    LOCAL_CCFLAGS += ' -std=gnu99'
+    LOCAL_CCFLAGS += ' -std=gnu11'
 elif rtconfig.PLATFORM in ['armcc']:
     LOCAL_CCFLAGS += ' --c99 --gnu'
 
