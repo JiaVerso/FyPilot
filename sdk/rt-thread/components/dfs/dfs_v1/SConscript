@@ -1,3 +1,11 @@
+'''
+Author: Jack Shaw 2870998241@qq.com
+Date: 2026-11-05 23:28:54
+LastEditors: Jack Shaw 2870998241@qq.com
+LastEditTime: 2026-12-18 16:06:41
+FilePath: /FyPilot/sdk/rt-thread/components/dfs/dfs_v1/SConscript
+Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+'''
 from building import *
 from gcc import *
 import rtconfig
@@ -17,7 +25,7 @@ if GetDepend('RT_USING_DFS') and not GetDepend('RT_USING_DFS_V2'):
         src += ['src/dfs_posix.c']
 
     if rtconfig.PLATFORM in GetGCCLikePLATFORM():
-        LOCAL_CFLAGS += ' -std=c99'
+        LOCAL_CFLAGS += ' -std=gnu11'
     elif rtconfig.PLATFORM in ['armcc']:
         LOCAL_CFLAGS += ' --c99'
 

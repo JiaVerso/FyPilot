@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-11-05 20:45:56
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-11-23 15:38:11
+ * @LastEditTime: 2026-12-18 15:02:20
  * @FilePath: /FyPilot/applications/tasks/tasks.c
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -15,6 +15,7 @@
 
 #include <finsh.h>
 #include <rthw.h>
+#include "mavlink_telemetry.h"
 #ifdef BSP_USING_CRSF
 #include "receiver_crsf.h"
 #endif
@@ -52,6 +53,9 @@ static const task_definition_t taskDefinitions[TASK_COUNT] =
 #else
                     RT_NULL
 #endif
+    },
+        [TASK_TELEMETRY] = {"telemetry", "MAVLink telemetry",
+                    mp_telemetry_start
     }
 };
 
