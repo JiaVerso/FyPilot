@@ -82,13 +82,24 @@ config BSP_SPI4_RX_USING_POLL
 config BSP_SCB_ENABLE_I_CACHE
     bool "Enable instruction cache"
     default y
-config BSP_SCB_ENABLE_D_CACHE
-    bool "Enable data cache (USART6 RX DMA requires this disabled)"
-    default n
+config CONFIG_USB_DCACHE_ENABLE
+    bool "Enable USB dcache maintenance (CONFIG_USB_DCACHE_ENABLE)"
+    default y
+    help
+        Tell CherryUSB to do D-Cache clean/invalidate for USB buffers.
+        Required when RT_USING_CACHE is enabled (Cortex-M7).
+
+config CONFIG_USBDEV_MSC_THREAD
+    bool "Run MSC sector read/write in thread (CONFIG_USBDEV_MSC_THREAD)"
+    default y
+    help
+        Move MSC block device read/write from USB ISR to a thread
+
 config BSP_USING_BMI270
     bool "BMI270 on SPI4, CS PE11, INT1 PE15"
     depends on BSP_USING_SPI4
     default y
+
 
 
 # ---------------- CAN ----------------
