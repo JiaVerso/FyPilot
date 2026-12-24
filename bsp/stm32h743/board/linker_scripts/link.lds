@@ -128,6 +128,16 @@ SECTIONS
 
         *(.bss.init)
     } > RAM
+
+    .noncacheable (NOLOAD) :
+    {
+        . = ALIGN(32);
+        *(.noncacheable)
+        *(.noncacheable.*)
+        . = ALIGN(8);
+    } > RAM
+    
+    _ebss = .;
     __bss_end = .;
 
     _end = .;

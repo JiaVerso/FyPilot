@@ -38,7 +38,10 @@ typedef struct
 } mavlink_uart_t;
 
 int mavlink_uart_init(mavlink_uart_t *port, const char *uart_name, uint32_t baudrate);
+int mavlink_CDC_init(mavlink_uart_t *port, const char *uart_name);
+
 int mavlink_uart_start(mavlink_uart_t *port);
+int mavlink_cdc_start(mavlink_uart_t *port);
 void mavlink_uart_stop(mavlink_uart_t *port);
 void mavlink_uart_deinit(mavlink_uart_t *port);
 

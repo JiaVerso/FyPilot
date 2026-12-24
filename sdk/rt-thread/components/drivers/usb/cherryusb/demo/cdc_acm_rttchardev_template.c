@@ -11,8 +11,8 @@
 #define CDC_OUT_EP 0x02
 #define CDC_INT_EP 0x83
 
-#define USBD_VID           0xFFFF
-#define USBD_PID           0xFFFF
+#define USBD_VID           0x1209
+#define USBD_PID           0x5740
 #define USBD_MAX_POWER     100
 #define USBD_LANGID_STRING 1033
 
@@ -52,9 +52,9 @@ static const uint8_t device_quality_descriptor[] = {
 
 static const char *string_descriptors[] = {
     (const char[]){ 0x09, 0x04 }, /* Langid */
-    "CherryUSB",                  /* Manufacturer */
-    "CherryUSB CDC DEMO",         /* Product */
-    "2022123456",                 /* Serial Number */
+    "FyPilot",                  /* Manufacturer */
+    "FyPilot USB CDC",         /* Product */
+    "FyPilot-001",                 /* Serial Number */
 };
 
 static const uint8_t *device_descriptor_callback(uint8_t speed)

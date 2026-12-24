@@ -1,8 +1,16 @@
 /*
  * @Author: Jack Shaw 2870998241@qq.com
+ * @Date: 2026-12-24 09:38:32
+ * @LastEditors: Jack Shaw 2870998241@qq.com
+ * @LastEditTime: 2026-12-24 19:31:20
+ * @FilePath: /FyPilot/applications/common/mavlink_telemetry.c
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ */
+/*
+ * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-12-11 14:09:10
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-23 17:53:50
+ * @LastEditTime: 2026-12-24 18:39:51
  * @FilePath: /FyPilot/applications/common/mavlink_telemetry.c
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -267,6 +275,8 @@ static void mavlink_thread_entry(void *paragram)
 {
     (void)paragram;
 
+    mavlink_cdc_start(&mav_port);
+
     while (1)
     {
         rt_tick_t now = rt_tick_get();
@@ -325,6 +335,10 @@ rt_err_t mp_telemetry_start(void)
     {
         return err;
     }
+
+    /* 初始化 USB、注册描述符和 usb-acm0 */
+    cdc_acm_chardev_init(0, USB_OTG_FS_PERIPH_BASE);
+    mavlink_CDC_init(&mav_port, "usb-acm0");
 
     err = rt_thread_startup(&mavlink_thread);
     if (err != RT_EOK)

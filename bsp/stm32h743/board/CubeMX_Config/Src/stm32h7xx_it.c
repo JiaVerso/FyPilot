@@ -287,6 +287,7 @@ void OTG_FS_IRQHandler(void)
   /* USER CODE END OTG_FS_IRQn 1 */
 }
 
+
 /* USER CODE BEGIN 1 */
 
 /* USER CODE END 1 */
