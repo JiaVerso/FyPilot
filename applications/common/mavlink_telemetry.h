@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-12-11 14:09:10
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-24 18:42:37
+ * @LastEditTime: 2026-12-29 18:00:00
  * @FilePath: /FyPilot/applications/common/mavlink_telemetry.h
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -20,6 +20,31 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* MAVLink system identity. Keep all telemetry messages on the same pair. */
+#define MAVLINK_SYSTEM_ID                 1U
+#define MAVLINK_COMPONENT_ID              1U
+
+/* FyPilot firmware/board identity reported in AUTOPILOT_VERSION. */
+#define FYPILOT_FW_VERSION_MAJOR          0U
+#define FYPILOT_FW_VERSION_MINOR          1U
+#define FYPILOT_FW_VERSION_PATCH          0U
+#define FYPILOT_FW_VERSION_TYPE           FIRMWARE_VERSION_TYPE_DEV
+
+#define FYPILOT_BOARD_TYPE                0U      /* No MAV board type assigned yet. */
+#define FYPILOT_BOARD_REVISION            1U
+#define FYPILOT_BOARD_SILICON_ID          0U
+#define FYPILOT_VENDOR_ID                 0x1209U
+#define FYPILOT_PRODUCT_ID                0x5740U
+
+/* Default telemetry stream periods. */
+#define MAVLINK_HEARTBEAT_PERIOD_MS       1000U
+#define MAVLINK_SYS_STATUS_PERIOD_MS      1000U
+#define MAVLINK_BATTERY_STATUS_PERIOD_MS  1000U
+#define MAVLINK_ATTITUDE_PERIOD_MS        50U
+#define MAVLINK_RC_CHANNELS_PERIOD_MS     100U
+#define MAVLINK_GPS_RAW_INT_PERIOD_MS     200U
+#define MAVLINK_GLOBAL_POSITION_INT_PERIOD_MS 200U
 
 /* uMCN topics published by the MAVLink telemetry. */
 extern mcn_topic_t *mav_heartbeat_topic;

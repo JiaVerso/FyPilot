@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-12-11 14:08:43
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-15 16:20:41
+ * @LastEditTime: 2026-12-29 16:17:07
  * @FilePath: /FyPilot/applications/platform/mavlink_uart_interface.h
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -41,7 +41,6 @@ int mavlink_uart_init(mavlink_uart_t *port, const char *uart_name, uint32_t baud
 int mavlink_CDC_init(mavlink_uart_t *port, const char *uart_name);
 
 int mavlink_uart_start(mavlink_uart_t *port);
-int mavlink_cdc_start(mavlink_uart_t *port);
 void mavlink_uart_stop(mavlink_uart_t *port);
 void mavlink_uart_deinit(mavlink_uart_t *port);
 

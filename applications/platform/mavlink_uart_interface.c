@@ -157,7 +157,6 @@ int mavlink_cdc_start(mavlink_uart_t *port)
     return 0;
 }
 
-  
  /* Uart Close */
 void mavlink_uart_stop(mavlink_uart_t *port)
 {
