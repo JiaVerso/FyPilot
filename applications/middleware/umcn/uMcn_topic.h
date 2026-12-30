@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-11-24 11:23:03
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-16 11:49:39
+ * @LastEditTime: 2026-12-30 10:59:05
  * @FilePath: /FyPilot/applications/middleware/umcn/uMcn_topic.h
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -11,9 +11,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "uMcn.h"
 #include "../middleware/mavlink/c_library_v2/common/mavlink.h"
-#include "mavlink_telemetry.h"
+#include "mavlink_distribute.h"
 
 /* 遥控器原始通道消息 */
 typedef struct rc_channels_msg_s

@@ -2,21 +2,19 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-12-24 09:38:32
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-29 19:54:21
+ * @LastEditTime: 2026-12-30 17:15:30
  * @FilePath: /FyPilot/applications/common/mavlink_telemetry.c
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
+
 #include <rtthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "mavlink_telemetry.h"
+#include "mp_time.h"
+#include "mavlink_distribute.h"
 #include "mavlink_uart_interface.h"
 #include "../middleware/umcn/uMcn_topic.h"
-#include "../platform/mp_time.h"
-
-/* Implemented in mavlink_uart_interface.c for the usb-acm0 character device. */
-extern int mavlink_cdc_start(mavlink_uart_t *port);
 
 #define MAVLINK_MS_TO_TICKS(ms) \
     ((rt_tick_t)((((uint32_t)(ms)) * (uint32_t)RT_TICK_PER_SECOND + 999U) / 1000U))
@@ -31,39 +29,6 @@ extern int mavlink_cdc_start(mavlink_uart_t *port);
 #define MAVLINK_MIN_STREAM_INTERVAL_US    10000U     /* Upper bound: 100 Hz. */
 #define MAVLINK_MAX_STREAM_INTERVAL_US    60000000U  /* Lower bound: 60 s.   */
 #define MAVLINK_MAVLINK2_MAX_MSGID        16777215U
-
-typedef struct mavlink_telemetry mavlink_telemetry_t;
-typedef bool (*mavlink_send_fn_t)(mavlink_telemetry_t *self);
-
-typedef struct
-{
-    uint32_t msgid;
-    rt_tick_t default_period;
-    rt_tick_t period;
-    rt_tick_t last;
-    mavlink_send_fn_t send;
-} mavlink_stream_t;
-
-static bool mavlink_send_heartbeat(mavlink_telemetry_t *self);
-static bool mavlink_send_sys_status(mavlink_telemetry_t *self);
-static bool mavlink_send_battery_status(mavlink_telemetry_t *self);
-static bool mavlink_send_attitude(mavlink_telemetry_t *self);
-static bool mavlink_send_rc_channels(mavlink_telemetry_t *self);
-static bool mavlink_send_gps_raw_int(mavlink_telemetry_t *self);
-static bool mavlink_send_global_position_int(mavlink_telemetry_t *self);
-static bool mavlink_send_autopilot_version(mavlink_telemetry_t *self);
-
-enum
-{
-    MAVLINK_STREAM_HEARTBEAT = 0,
-    MAVLINK_STREAM_SYS_STATUS,
-    MAVLINK_STREAM_BATTERY_STATUS,
-    MAVLINK_STREAM_ATTITUDE,
-    MAVLINK_STREAM_RC_CHANNELS,
-    MAVLINK_STREAM_GPS_RAW_INT,
-    MAVLINK_STREAM_GLOBAL_POSITION_INT,
-    MAVLINK_STREAM_COUNT
-};
 
 static const mavlink_stream_t mavlink_stream_defaults[MAVLINK_STREAM_COUNT] =
 {
@@ -179,7 +144,7 @@ static bool mavlink_send_message(mavlink_telemetry_t *self,
     uint8_t buffer[MAVLINK_MAX_PACKET_LEN];
     uint16_t length;
 
-    if (!mavlink_uart_is_open(&self->port))
+    if (!mavlink_cdc_is_open(&self->port))
         return false;
 
     length = mavlink_msg_to_send_buffer(buffer, message);

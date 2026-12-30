@@ -2,7 +2,7 @@
  * @Author: Jack Shaw 2870998241@qq.com
  * @Date: 2026-12-11 14:09:10
  * @LastEditors: Jack Shaw 2870998241@qq.com
- * @LastEditTime: 2026-12-29 18:00:00
+ * @LastEditTime: 2026-12-24 18:42:37
  * @FilePath: /FyPilot/applications/common/mavlink_telemetry.h
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -21,30 +21,36 @@
 extern "C" {
 #endif
 
-/* MAVLink system identity. Keep all telemetry messages on the same pair. */
-#define MAVLINK_SYSTEM_ID                 1U
-#define MAVLINK_COMPONENT_ID              1U
+#define FREQUENCY_HEARTBEAT       1
+#define FREQUENCY_ATTITUDE        20
+#define FREQUENCY_RC              10
+#define FREQUENCY_SYS_STATUS      1
+#define FREQUENCY_BATTERY_STATUS  1
+#define FREQUENCY_GLOBAL_POSITION 5
 
-/* FyPilot firmware/board identity reported in AUTOPILOT_VERSION. */
-#define FYPILOT_FW_VERSION_MAJOR          0U
-#define FYPILOT_FW_VERSION_MINOR          1U
-#define FYPILOT_FW_VERSION_PATCH          0U
-#define FYPILOT_FW_VERSION_TYPE           FIRMWARE_VERSION_TYPE_DEV
+typedef struct mavlink_telemetry mavlink_telemetry_t;
+typedef bool (*mavlink_send_fn_t)(mavlink_telemetry_t *self);
 
-#define FYPILOT_BOARD_TYPE                0U      /* No MAV board type assigned yet. */
-#define FYPILOT_BOARD_REVISION            1U
-#define FYPILOT_BOARD_SILICON_ID          0U
-#define FYPILOT_VENDOR_ID                 0x1209U
-#define FYPILOT_PRODUCT_ID                0x5740U
+typedef struct
+{
+    uint32_t msgid;
+    rt_tick_t default_period;
+    rt_tick_t period;
+    rt_tick_t last;
+    mavlink_send_fn_t send;
+} mavlink_stream_t;
 
-/* Default telemetry stream periods. */
-#define MAVLINK_HEARTBEAT_PERIOD_MS       1000U
-#define MAVLINK_SYS_STATUS_PERIOD_MS      1000U
-#define MAVLINK_BATTERY_STATUS_PERIOD_MS  1000U
-#define MAVLINK_ATTITUDE_PERIOD_MS        50U
-#define MAVLINK_RC_CHANNELS_PERIOD_MS     100U
-#define MAVLINK_GPS_RAW_INT_PERIOD_MS     200U
-#define MAVLINK_GLOBAL_POSITION_INT_PERIOD_MS 200U
+enum
+{
+    MAVLINK_STREAM_HEARTBEAT = 0,
+    MAVLINK_STREAM_SYS_STATUS,
+    MAVLINK_STREAM_BATTERY_STATUS,
+    MAVLINK_STREAM_ATTITUDE,
+    MAVLINK_STREAM_RC_CHANNELS,
+    MAVLINK_STREAM_GPS_RAW_INT,
+    MAVLINK_STREAM_GLOBAL_POSITION_INT,
+    MAVLINK_STREAM_COUNT
+};
 
 /* uMCN topics published by the MAVLink telemetry. */
 extern mcn_topic_t *mav_heartbeat_topic;

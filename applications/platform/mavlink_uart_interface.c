@@ -178,6 +178,12 @@ bool mavlink_uart_is_open(const mavlink_uart_t *port)
     return (port != RT_NULL) && port->is_open;
 }
 
+ /* CDC Is Open  */
+bool mavlink_cdc_is_open(const mavlink_uart_t *port)
+{
+    return (port != RT_NULL) && port->is_open;
+}
+
  /**
  * @brief This function will read message from mavlink uart.
  *
