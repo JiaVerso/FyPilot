@@ -31,15 +31,6 @@ extern "C" {
 typedef struct mavlink_telemetry mavlink_telemetry_t;
 typedef bool (*mavlink_send_fn_t)(mavlink_telemetry_t *self);
 
-typedef struct
-{
-    uint32_t msgid;
-    rt_tick_t default_period;
-    rt_tick_t period;
-    rt_tick_t last;
-    mavlink_send_fn_t send;
-} mavlink_stream_t;
-
 enum
 {
     MAVLINK_STREAM_HEARTBEAT = 0,
